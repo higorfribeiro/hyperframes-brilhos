@@ -1,35 +1,53 @@
 # hyperframes-brilhos
 
-Motor de brilhos dourados para vídeos feitos no [HyperFrames](https://hyperframes.heygen.com),
-construído com [three.js](https://threejs.org) e [three.quarks](https://github.com/Alchemist0823/three.quarks).
+**English** · [Português](README.pt-BR.md)
 
-![Quadro do exemplo: rastros de brilho dourado e brilhos caindo das letras](docs/exemplo.jpg)
+A golden sparkle engine for videos made with [HyperFrames](https://hyperframes.heygen.com),
+built on [three.js](https://threejs.org) and [three.quarks](https://github.com/Alchemist0823/three.quarks).
+("Brilhos" is Portuguese for "sparkles".)
 
-Ele faz dois efeitos:
+![Frame from the example: golden sparkle trails and sparkles falling from the letters](docs/exemplo.jpg)
 
-- **Rastros:** um brilho percorre um caminho curvo e deixa um rastro de poeira, bokeh,
-  estrelinhas e névoa que continua vivo depois da passada.
-- **Chuvas:** brilhos delicados se soltam de um ponto (o pé de uma letra, por exemplo)
-  e caem balançando.
+It does two effects:
 
-O ponto principal é o **determinismo**: o mesmo instante sempre gera o mesmo quadro,
-não importa em que ordem os quadros são pedidos nem quantos workers renderizam ao mesmo
-tempo. Isso é o que o HyperFrames exige para o render sair certo (testado com 6 workers:
-diferença de pixel zero).
+- **Trails:** a sparkle travels along a curved path and leaves a trail of dust, bokeh,
+  little stars and haze that stays alive after it passes.
+- **Showers:** delicate sparkles break off from a point (the foot of a letter, for
+  example) and fall, swaying.
 
-## Como usar
+The key feature is **determinism**: the same instant always produces the same frame,
+no matter what order frames are requested in or how many workers render at once.
+That is what HyperFrames needs for a correct render (tested with 6 workers: zero pixel
+difference).
 
-Copie `brilhos/hf-brilhos.js` para o seu projeto HyperFrames. É um arquivo único, sem
-dependências: o three.js e o three.quarks já estão dentro dele.
+## About the names
+
+The API is written in Portuguese, so the option names are Portuguese words. The tables
+below translate each one. The main ones:
+
+| Name | Meaning |
+| --- | --- |
+| `HFBrilhos.criar` | create the engine |
+| `emissores` | emitters (trails) |
+| `chuvas` | showers (falling sparkles) |
+| `caminho` | path |
+| `semente` | seed |
+| `largura`, `altura` | width, height |
+| `desenhar(t)` | draw the frame at time `t` |
+
+## How to use
+
+Copy `brilhos/hf-brilhos.js` into your HyperFrames project. It is a single file with
+no dependencies: three.js and three.quarks are already bundled inside.
 
 ```html
-<!-- o canvas vai por cima de tudo, em modo "tela": o fundo preto some -->
+<!-- the canvas sits on top of everything in "screen" mode, so its black background disappears -->
 <canvas id="brilhos" width="1920" height="1080" data-layout-ignore
         style="position:absolute; inset:0; mix-blend-mode:screen; pointer-events:none"></canvas>
 
 <script src="brilhos/hf-brilhos.js"></script>
 <script>
-  // Crie o motor de forma síncrona, junto com a linha do tempo GSAP.
+  // Create the engine synchronously, together with your GSAP timeline.
   HFBrilhos.criar({
     canvas: document.getElementById("brilhos"),
     largura: 1920,
@@ -47,115 +65,117 @@ dependências: o three.js e o three.quarks já estão dentro dele.
 </script>
 ```
 
-O motor escuta o evento `hf-seek` do HyperFrames e desenha cada quadro sozinho.
-Se preferir controlar na mão, passe `ouvirSeek: false` e chame `motor.desenhar(t)`.
+The engine listens to HyperFrames' `hf-seek` event and draws each frame by itself.
+To drive it manually instead, pass `ouvirSeek: false` and call `motor.desenhar(t)`.
 
-O exemplo completo está em [`index.html`](index.html): duas passadas de brilho e dez
-letras que soltam brilhos ao pousar. Para ver:
+The full example is in [`index.html`](index.html): two sparkle passes and ten letters
+that release sparkles as they land. To watch it:
 
 ```bash
 npx hyperframes preview
 npx hyperframes render --output exemplo.mp4
 ```
 
-## Opções
+## Options
 
-### `HFBrilhos.criar(opções)`
+### `HFBrilhos.criar(options)`
 
-| Opção | Padrão | O que faz |
+| Option | Default | What it does |
 | --- | --- | --- |
-| `canvas` | — | `<canvas>` onde desenhar. Fundo preto e partículas aditivas: use `mix-blend-mode: screen`. |
-| `largura`, `altura` | 1920, 1080 | Tamanho do quadro em pixels. |
-| `semente` | 1 | Número ou texto. Mudar a semente muda o desenho inteiro. |
-| `fps` | 30 | Quadros por segundo do render. |
-| `passosPorQuadro` | 2 | Passos de simulação por quadro. |
-| `ouvirSeek` | true | Escuta o `hf-seek` do HyperFrames e desenha sozinho. |
-| `emissores` | [] | Lista de rastros (abaixo). |
-| `chuvas` | [] | Lista de chuvas (abaixo). |
+| `canvas` | — | `<canvas>` to draw on. Black background with additive particles: use `mix-blend-mode: screen`. |
+| `largura`, `altura` | 1920, 1080 | Width and height of the frame in pixels. |
+| `semente` | 1 | Seed, a number or a string. Changing it changes the whole drawing. |
+| `fps` | 30 | Frames per second of the render. |
+| `passosPorQuadro` | 2 | Simulation steps per frame. |
+| `ouvirSeek` | true | Listen to HyperFrames' `hf-seek` and draw automatically. |
+| `emissores` | [] | List of trails (below). |
+| `chuvas` | [] | List of showers (below). |
 
-### Emissores (rastros)
+### `emissores` (trails)
 
-| Campo | Padrão | O que faz |
+| Field | Default | What it does |
 | --- | --- | --- |
-| `id` | — | Nome do emissor. Entra na semente: trocar o nome muda o desenho. |
-| `caminho` | — | `[[x, y], ...]` em pixels do quadro, no mínimo 2 pontos. É suavizado (Catmull-Rom). |
-| `inicio` | 0 | Segundo em que a primeira passada começa. |
-| `duracaoPercurso` | 1,4 | Segundos que a ponta leva para percorrer o caminho. |
-| `repetirACada` | 0 | Segundos entre o começo de uma passada e o da seguinte. 0 = uma passada só. |
-| `fim` | sem fim | Segundo em que o emissor já está apagado. |
-| `desvanecer` | 0,8 | Segundos que ele leva apagando antes do `fim`. |
-| `intensidade` | 1 | 0 a 1: quantidade de partículas. |
-| `intensidadeRepeticao` | 0,7 | Força das passadas depois da primeira. |
-| `escala` | 1 | Multiplica tamanhos e largura do rastro. |
-| `largura` | 42 | Meia largura do rastro, em pixels, antes da escala. |
-| `mistura` | 1 cada | `{ poeira, bokeh, estrelas, nevoa }`: dose de cada tipo de partícula. |
+| `id` | — | Emitter name. It feeds the seed: renaming it changes the drawing. |
+| `caminho` | — | Path: `[[x, y], ...]` in frame pixels, at least 2 points. Smoothed (Catmull-Rom). |
+| `inicio` | 0 | Start: second when the first pass begins. |
+| `duracaoPercurso` | 1.4 | Seconds the head takes to travel the path. |
+| `repetirACada` | 0 | Repeat every N seconds, from the start of one pass to the next. 0 = a single pass. |
+| `fim` | never | End: second by which the emitter has fully faded out. |
+| `desvanecer` | 0.8 | Fade: seconds spent fading out before `fim`. |
+| `intensidade` | 1 | Intensity, 0 to 1: number of particles. |
+| `intensidadeRepeticao` | 0.7 | Strength of the passes after the first one. |
+| `escala` | 1 | Scale: multiplies particle sizes and trail width. |
+| `largura` | 42 | Half width of the trail in pixels, before scale. |
+| `mistura` | 1 each | Mix: `{ poeira, bokeh, estrelas, nevoa }` (dust, bokeh, stars, haze), the dose of each particle type. |
 
-### Chuvas
+### `chuvas` (showers)
 
-| Campo | Padrão | O que faz |
+| Field | Default | What it does |
 | --- | --- | --- |
-| `id` | — | Nome da chuva. Entra na semente: dê um nome por letra. |
-| `x`, `y` | — | Ponto de onde os brilhos se soltam, em pixels do quadro. |
-| `t` | — | Segundo em que as partículas começam a nascer. |
-| `largura` | 40 | Faixa horizontal, em pixels, onde as partículas nascem. |
-| `quantidade` | 10 | Número exato de partículas. |
-| `vida` | 1,2 | Duração máxima em segundos. Cada partícula vive de 80% a 100% disso. |
-| `intensidade` | 1 | 0 a 1: brilho das partículas. |
-| `escala` | 1 | Multiplica tamanhos, queda e balanço. |
-| `espalhar` | 0,15 | Segundos pelos quais os nascimentos se distribuem. |
-| `quedaMin`, `quedaMax` | 120, 280 | Queda total em pixels até o fim da vida. |
-| `fracaoEstrelas` | 0,3 | Parte das partículas que são estrelinhas. O resto é poeira. |
+| `id` | — | Shower name. It feeds the seed: give each letter its own name. |
+| `x`, `y` | — | Point the sparkles break off from, in frame pixels. |
+| `t` | — | Second when particles start being born. |
+| `largura` | 40 | Width: horizontal band, in pixels, where particles are born. |
+| `quantidade` | 10 | Exact number of particles. |
+| `vida` | 1.2 | Life: maximum duration in seconds. Each particle lives 80% to 100% of it. |
+| `intensidade` | 1 | Intensity, 0 to 1: particle brightness. |
+| `escala` | 1 | Scale: multiplies sizes, fall distance and sway. |
+| `espalhar` | 0.15 | Spread: seconds over which the births are distributed. |
+| `quedaMin`, `quedaMax` | 120, 280 | Minimum and maximum total fall, in pixels, over the particle's life. |
+| `fracaoEstrelas` | 0.3 | Fraction of particles that are little stars. The rest are dust. |
 
-### O que `criar()` devolve
+### What `criar()` returns
 
-| Função | O que faz |
+| Function | What it does |
 | --- | --- |
-| `desenhar(t)` | Desenha o quadro do instante `t` (segundos). |
-| `posicaoDaCabeca(id, t)` | `{ x, y, progresso, passada }` da ponta do rastro, ou `null`. |
-| `estatisticas()` | Contagem de partículas, passos simulados e reconstruções. |
-| `assinatura()` | Resumo (hash) do estado, para testes de determinismo. |
-| `destruir()` | Solta o contexto WebGL e os ouvintes. |
+| `desenhar(t)` | Draws the frame at time `t` (seconds). |
+| `posicaoDaCabeca(id, t)` | Position of the trail head: `{ x, y, progresso, passada }` (progress, pass number), or `null`. |
+| `estatisticas()` | Statistics: particle count, simulated steps and rebuilds. |
+| `assinatura()` | Signature: a hash of the state, for determinism tests. |
+| `destruir()` | Destroy: releases the WebGL context and the listeners. |
 
-## Como o determinismo funciona
+## How determinism works
 
-- A simulação anda em passos fixos (2 por quadro a 30 fps = 1/60 s).
-- Todo sorteio do three.quarks sai de um gerador `mulberry32` semeado de novo antes de
-  cada sistema, em cada passo, com a semente, o emissor, o tipo e o número do passo.
-- O pacote final troca `Math.random`, `performance.now` e `requestAnimationFrame` por
-  versões fixas, e o empacotador confere que nenhuma chamada original sobrou.
-- As texturas são calculadas por fórmula, de forma síncrona, sem carregar imagens.
-- Se o instante pedido for anterior ao já simulado, tudo é recriado e simulado do zero
-  até lá. Um worker que começa no meio do filme faz esse aquecimento uma vez e depois
-  só avança.
+- The simulation advances in fixed steps (2 per frame at 30 fps = 1/60 s).
+- Every random draw in three.quarks comes from a `mulberry32` generator that is
+  re-seeded before each system, at every step, from the seed, the emitter, the particle
+  type and the step number.
+- The final bundle replaces `Math.random`, `performance.now` and `requestAnimationFrame`
+  with fixed versions, and the bundler checks that no original call is left.
+- Textures are computed from formulas, synchronously, without loading images.
+- If the requested instant is earlier than what has already been simulated, everything
+  is rebuilt and simulated from zero up to that point. A worker that starts mid-film
+  does this warm-up once and then only moves forward.
 
-## Mexer no código
+## Changing the code
 
-O código comentado está em `brilhos/fonte/`. Depois de editar, gere de novo o arquivo
-único (precisa de Node 18+ e, na primeira vez, de internet para o `npx` baixar o esbuild):
+The commented source (in Portuguese) is in `brilhos/fonte/`. After editing, rebuild
+the single file (needs Node 18+ and, the first time, internet access so `npx` can
+download esbuild):
 
 ```bash
 node brilhos/empacotar.mjs
 ```
 
-As bibliotecas usadas no empacotamento estão em `vendor/`: three 0.187.0,
-three.quarks 0.18.0 e quarks.core 0.18.0.
+The libraries used for bundling are in `vendor/`: three 0.187.0, three.quarks 0.18.0
+and quarks.core 0.18.0.
 
-## Testes
+## Tests
 
-Os testes em `testes/` usam a mesma configuração do exemplo:
+The tests in `testes/` use the same configuration as the example:
 
 ```bash
-node testes/estado.cjs            # determinismo do estado, custo e contagem de partículas
-python testes/fluidez.py <pasta-de-quadros>                # fluidez do movimento
-python testes/comparar.py <pasta-a> <pasta-b>              # diferença de pixel entre dois renders
-python testes/folhas.py <pasta-de-quadros>                 # folhas de contato para conferir
+node testes/estado.cjs                                     # state determinism, cost and particle count
+python testes/fluidez.py <frames-folder>                   # motion smoothness
+python testes/comparar.py <folder-a> <folder-b>            # pixel difference between two renders
+python testes/folhas.py <frames-folder>                    # contact sheets for a visual check
 ```
 
-Os testes em Python precisam de `numpy` e `Pillow`.
+The Python tests need `numpy` and `Pillow`.
 
-## Licença
+## License
 
-MIT, veja [LICENSE](LICENSE). O three.js e o three.quarks embutidos também são MIT;
-os avisos deles estão em [`vendor/`](vendor) e em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+MIT, see [LICENSE](LICENSE). The bundled three.js and three.quarks are MIT as well;
+their notices are in [`vendor/`](vendor) and in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Feito pela Bluedog Media.
+Made by Bluedog Media.
