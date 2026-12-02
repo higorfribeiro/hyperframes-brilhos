@@ -1,0 +1,6 @@
+renders/
+brilhos/.empacotando/
+node_modules/
+*.mp4
+__pycache__/
+.hyperframes/

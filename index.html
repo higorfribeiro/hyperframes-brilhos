@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Exemplo do motor de brilhos (HFBrilhos)</title>
+    <style>
+      html, body { margin: 0; background: #084a77; }
+      #palco { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #084a77; }
+      #titulo { position: absolute; left: 0; top: 150px; width: 1920px; text-align: center; font: 700 84px/1 Arial, Helvetica, sans-serif; letter-spacing: 5px; color: #ebd8b2; z-index: 2; }
+      #sub { position: absolute; left: 0; top: 252px; width: 1920px; text-align: center; font: 400 30px/1 Arial, Helvetica, sans-serif; letter-spacing: 8px; color: #ebd8b2; z-index: 2; }
+      /* "Letras" fictícias: uma a cada 90 px, com o pé (linha de base) em y = 600. */
+      .letra { position: absolute; top: 495px; width: 90px; height: 124px; text-align: center; font: 700 124px/1 Arial, Helvetica, sans-serif; color: #ebd8b2; opacity: 0; z-index: 2; }
+      /* O canvas dos brilhos vai por cima de tudo, em modo "tela": o preto some. */
+      #brilhos { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; mix-blend-mode: screen; pointer-events: none; z-index: 5; }
+    </style>
+  </head>
+  <body>
+    <div id="palco" data-composition-id="teste-brilhos" data-start="0" data-duration="8" data-width="1920" data-height="1080">
+      <div id="titulo">MOTOR DE BRILHOS</div>
+      <div id="sub">THREE.QUARKS NO HYPERFRAMES</div>
+      <div class="letra" id="letra-0" style="left:510px">P</div>
+      <div class="letra" id="letra-1" style="left:600px">A</div>
+      <div class="letra" id="letra-2" style="left:690px">R</div>
+      <div class="letra" id="letra-3" style="left:780px">T</div>
+      <div class="letra" id="letra-4" style="left:870px">Í</div>
+      <div class="letra" id="letra-5" style="left:960px">C</div>
+      <div class="letra" id="letra-6" style="left:1050px">U</div>
+      <div class="letra" id="letra-7" style="left:1140px">L</div>
+      <div class="letra" id="letra-8" style="left:1230px">A</div>
+      <div class="letra" id="letra-9" style="left:1320px">S</div>
+      <canvas id="brilhos" width="1920" height="1080" data-layout-ignore></canvas>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script src="brilhos/hf-brilhos.js"></script>
+    <script>
+      (function () {
+        // Linha do tempo GSAP registrada de forma síncrona (regra do HyperFrames).
+        window.__timelines = window.__timelines || {};
+        var tl = gsap.timeline({ paused: true });
+        tl.fromTo("#titulo", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, 0.6);
+        tl.fromTo("#sub", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, 1.0);
+
+        // Dez letras entrando em sequência: a letra i pousa em 2,0 s + 0,06 s * i.
+        // No mesmo instante uma "chuva" de brilhos se solta do pé dela.
+        var quantidades = [6, 8, 10, 12, 14, 7, 9, 11, 13, 14];
+        var vidas = [0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.2, 1.0];
+        var chuvas = [];
+        for (var i = 0; i < 10; i++) {
+          var pouso = 2.0 + 0.06 * i;
+          tl.fromTo("#letra-" + i, { opacity: 0, scale: 0.4, y: 34 }, { opacity: 1, scale: 1, y: 0, duration: 0.38, ease: "back.out(2.2)" }, pouso - 0.2);
+          chuvas.push({ id: "letra-" + i, x: 555 + 90 * i, y: 600, largura: 64, t: pouso,
+                        quantidade: quantidades[i], vida: vidas[i], intensidade: 1, escala: 1 });
+        }
+
+        tl.to("#titulo, #sub, .letra", { opacity: 0, duration: 0.5, ease: "power1.in" }, 7.4);
+        tl.to({}, { duration: 0.1 }, 7.9); // garante 8 s de linha do tempo
+        window.__timelines["teste-brilhos"] = tl;
+
+        // Motor de brilhos: também síncrono. Ele mesmo escuta "hf-seek" e desenha.
+        window.__brilhos = HFBrilhos.criar({
+          canvas: document.getElementById("brilhos"),
+          largura: 1920,
+          altura: 1080,
+          semente: 2026,
+          emissores: [
+            { id: "alto", caminho: [[-80, 520], [240, 430], [520, 230], [820, 170], [1080, 300], [1360, 180], [1720, 60]],
+              inicio: 0.3, duracaoPercurso: 1.6, repetirACada: 2.6, fim: 7.6, intensidade: 1, escala: 1 },
+            { id: "baixo", caminho: [[2000, 950], [1650, 880], [1380, 960], [1100, 1010], [820, 930], [560, 990]],
+              inicio: 1.2, duracaoPercurso: 1.4, repetirACada: 3.0, fim: 8, intensidade: 0.8, escala: 0.85 }
+          ],
+          chuvas: chuvas
+        });
+      })();
+    </script>
+  </body>
+</html>
